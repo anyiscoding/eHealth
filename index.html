@@ -1,0 +1,1089 @@
+<!doctype html>
+<html lang="de">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Virtueller Assistent – DE (360)</title>
+
+  <!-- Inter font -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+
+  <style>
+    :root{
+      --primary:#FFCC00;
+      --bg:#F3F4F6;
+      --card:#FFFFFF;
+      --assistant:#EEF0F4;
+      --text:#111827;
+      --muted:#6B7280;
+      --stroke:rgba(17,24,39,.10);
+      --shadow: 0 18px 40px rgba(17,24,39,.12);
+      --chipRadius:999px;
+      --font:"Inter", ui-sans-serif, system-ui, -apple-system, Segoe UI, Roboto, Helvetica, Arial;
+    }
+
+    *{box-sizing:border-box}
+    body{
+      margin:0;
+      font-family:var(--font);
+      background:var(--bg);
+      color:var(--text);
+      display:flex;
+      align-items:center;
+      justify-content:center;
+      padding:24px;
+    }
+
+    /* 360px frame */
+    .device{
+      width:360px;
+      height:780px; /* iPhone11-ish ratio */
+      border-radius:34px;
+      background: linear-gradient(180deg, rgba(17,24,39,.10), rgba(17,24,39,.04));
+      padding:12px;
+      box-shadow:var(--shadow);
+      border:1px solid rgba(17,24,39,.10);
+    }
+    .screen{
+      width:100%;
+      height:100%;
+      border-radius:26px;
+      overflow:hidden;
+      background:var(--bg);
+      display:flex;
+      flex-direction:column;
+    }
+
+    /* stepper */
+    .stepper{
+      padding:14px 14px 10px;
+      display:flex;
+      gap:8px;
+      overflow:auto;
+      scrollbar-width:none;
+    }
+    .stepper::-webkit-scrollbar{display:none;}
+    .step{
+      flex:0 0 auto;
+      padding:7px 10px;
+      border-radius:999px;
+      border:1px solid var(--stroke);
+      background:var(--card);
+      color:var(--muted);
+      font-size:12px;
+      display:flex;
+      align-items:center;
+      gap:8px;
+      user-select:none;
+      white-space:nowrap;
+    }
+    .step .dot{
+      width:8px;height:8px;border-radius:99px;
+      background: rgba(17,24,39,.20);
+    }
+    .step.active{
+      color:#111;
+      background: rgba(255,204,0,.35);
+      border-color: rgba(255,204,0,.55);
+      font-weight:800;
+    }
+    .step.active .dot{background:#111;}
+    .step.done{background: rgba(17,24,39,.05); color:#111;}
+    .step.done .dot{background: rgba(255,204,0,.95);}
+
+    /* chat */
+    .chat{
+      flex:1;
+      padding:0 14px;
+      overflow:auto;
+      scrollbar-width:none;
+    }
+    .chat::-webkit-scrollbar{display:none;}
+    .bubbleRow{
+      display:flex;
+      margin:10px 0;
+      align-items:flex-end;
+      gap:10px;
+    }
+    .bubbleRow.assistant{justify-content:flex-start;}
+    .bubbleRow.user{justify-content:flex-end;}
+
+    .bubble{
+      max-width:86%;
+      padding:14px 14px;
+      border-radius:18px;
+      line-height:1.35;
+      font-size:15px;
+      white-space:pre-wrap;
+    }
+    .assistant .bubble{
+      background:var(--assistant);
+      color:var(--text);
+    }
+    .user .bubble{
+      background:var(--primary);
+      color:#111;
+      font-weight:700;
+    }
+
+    .editDot{
+      width:26px;height:26px;border-radius:999px;
+      background:var(--card);
+      border:1px solid var(--stroke);
+      display:grid;place-items:center;
+      font-size:12px;color:#111;
+      box-shadow: 0 10px 16px rgba(17,24,39,.08);
+    }
+
+    /* options */
+    .options{
+      padding:12px 14px 14px;
+      background:var(--bg);
+    }
+    .chips{
+      display:flex;
+      gap:10px;
+      flex-wrap:wrap;
+      margin-bottom:10px;
+    }
+    .chip{
+      padding:12px 14px;
+      border-radius:999px;
+      border:1px solid var(--stroke);
+      background:var(--card);
+      color:var(--text);
+      font-size:14px;
+      font-weight:700;
+      cursor:pointer;
+      user-select:none;
+      transition: transform .08s ease;
+    }
+    .chip:active{transform: scale(.98);}
+    .chip.primary{background: rgba(255,204,0,.55); border-color: rgba(255,204,0,.60);}
+
+    .skipBtn{
+      display:inline-flex;
+      align-items:center;
+      justify-content:center;
+      padding:12px 14px;
+      border-radius:999px;
+      border:1px solid rgba(17,24,39,.35);
+      background: transparent;
+      color:#111;
+      font-weight:700;
+      cursor:pointer;
+      user-select:none;
+      margin-bottom:10px;
+    }
+
+    .composer{
+      display:flex;
+      gap:10px;
+      align-items:center;
+    }
+    .input{
+      flex:1;
+      height:48px;
+      border-radius:16px;
+      border:1px solid var(--stroke);
+      background:var(--card);
+      color:var(--text);
+      padding:0 14px;
+      font-size:15px;
+      outline:none;
+    }
+    .send{
+      width:48px;height:48px;
+      border-radius:16px;
+      border:0;
+      background:var(--primary);
+      color:#111;
+      cursor:pointer;
+      font-weight:900;
+      box-shadow: 0 10px 18px rgba(255,204,0,.20);
+    }
+    .hint{margin-top:8px;font-size:12px;color:var(--muted);}
+
+    /* review card */
+    .reviewCard{
+      background:var(--card);
+      border:1px solid var(--stroke);
+      border-radius:18px;
+      padding:12px;
+      margin:10px 0 6px;
+    }
+    .reviewRow{
+      display:flex;
+      align-items:flex-start;
+      justify-content:space-between;
+      gap:12px;
+      padding:10px 8px;
+      border-bottom:1px solid rgba(17,24,39,.07);
+    }
+    .reviewRow:last-child{border-bottom:none;}
+    .label{font-size:12px;color:var(--muted);font-weight:600;}
+    .value{font-size:14px;color:var(--text);font-weight:700;margin-top:4px;}
+  </style>
+</head>
+
+<body>
+  <div class="device">
+    <div class="screen">
+      <div class="stepper" id="stepper"></div>
+      <div class="chat" id="chat"></div>
+
+      <div class="options">
+        <div class="chips" id="chips"></div>
+
+        <button class="skipBtn" id="skipBtn" style="display:none;">Vorerst überspringen</button>
+
+        <div class="composer">
+          <input class="input" id="freeText" placeholder="Antwort eingeben…" />
+          <button class="send" id="sendBtn" title="Senden">➤</button>
+        </div>
+
+        <div class="hint" id="hint"></div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    /***********************
+     * FLOW (DE) — Schritte 1–5 + Übersicht + Zahlung + Bestätigung
+     ***********************/
+    const FLOW = {
+      steps: [
+        { id: "info",   label: "Patienteninfo" },
+        { id: "doctor", label: "Hausarzt" },
+        { id: "health", label: "Gesundheit" },
+        { id: "legal",  label: "Gesetzl. Vertretung" },
+        { id: "upload", label: "Impfbüchlein" },
+        { id: "review", label: "Übersicht" }
+      ],
+      start: "p1_intro",
+      nodes: {
+        // =========================
+        // SCHRITT 1 — PATIENTENINFO
+        // =========================
+        p1_intro: {
+          type: "message",
+          step: "info",
+          text: "Danke, dass du dir Zeit nimmst. Es fehlen nur noch ein paar Angaben.",
+          next: "p1_salutation"
+        },
+
+        p1_salutation: {
+          type: "question",
+          step: "info",
+          text: "Wie sollen wir dich anreden? (Anrede)",
+          storeKey: "salutation",
+          options: [
+            { label: "Herr", value: "Herr", next: "p1_lastName" },
+            { label: "Frau", value: "Frau", next: "p1_lastName" },
+            { label: "Divers", value: "Divers", next: "p1_lastName" },
+            { label: "Keine Angabe", value: "Keine Angabe", next: "p1_lastName" }
+          ]
+        },
+
+        p1_lastName: {
+          type: "question",
+          step: "info",
+          text: "Wie ist dein Nachname? (Name)",
+          storeKey: "lastName",
+          freeText: true,
+          validate: (v) => v.trim().length >= 2 || "Bitte gib deinen Nachnamen ein.",
+          next: "p1_firstName"
+        },
+
+        p1_firstName: {
+          type: "question",
+          step: "info",
+          text: "Wie ist dein Vorname? (Vorname)",
+          storeKey: "firstName",
+          freeText: true,
+          validate: (v) => v.trim().length >= 2 || "Bitte gib deinen Vornamen ein.",
+          next: "p1_dob"
+        },
+
+        p1_dob: {
+          type: "question",
+          step: "info",
+          text: "Wie ist dein Geburtsdatum? (Geburtsdatum)\nFormat: JJJJ-MM-TT",
+          storeKey: "dateOfBirth",
+          freeText: true,
+          validate: (v) => {
+            const t = v.trim();
+            if (!/^\d{4}-\d{2}-\d{2}$/.test(t)) return "Bitte im Format JJJJ-MM-TT eingeben (z.B. 1994-08-20).";
+            const d = new Date(t + "T00:00:00");
+            if (Number.isNaN(d.getTime())) return "Dieses Datum sieht ungültig aus.";
+            if (d > new Date()) return "Geburtsdatum kann nicht in der Zukunft liegen.";
+            return true;
+          },
+          next: "p1_gender"
+        },
+
+        p1_gender: {
+          type: "question",
+          step: "info",
+          text: "Was ist dein Geschlecht? (Geschlecht)",
+          storeKey: "gender",
+          options: [
+            { label: "Weiblich", value: "weiblich", next: "p1_ahv_preface" },
+            { label: "Männlich", value: "männlich", next: "p1_ahv_preface" },
+            { label: "Divers", value: "divers", next: "p1_ahv_preface" },
+            { label: "Keine Angabe", value: "keine_angabe", next: "p1_ahv_preface" }
+          ]
+        },
+
+        p1_ahv_preface: {
+          type: "message",
+          step: "info",
+          text: "Bitte gib deine AHV-Nummer ein.",
+          next: "p1_ahv_hint"
+        },
+
+        p1_ahv_hint: {
+          type: "message",
+          step: "info",
+          text: "Sie beginnt meistens mit 756. Nimm dir ruhig Zeit.",
+          next: "p1_ahv"
+        },
+
+        p1_ahv: {
+          type: "question",
+          step: "info",
+          text: "AHV-Nummer (Beispiel: 756.1234.5678.97)",
+          storeKey: "ahvNumber",
+          freeText: true,
+          validate: (v) => {
+            const digits = v.trim().replace(/\D/g, "");
+            if (digits.length !== 13) return "Bitte gib eine gültige AHV-Nummer ein (13 Ziffern).";
+            return true;
+          },
+          next: "p1_insuranceProvider"
+        },
+
+        p1_insuranceProvider: {
+          type: "question",
+          step: "info",
+          text: "Wie heisst deine Krankenkasse der Grundversicherung?",
+          storeKey: "basicInsuranceProviderName",
+          freeText: true,
+          validate: (v) => v.trim().length >= 2 || "Bitte gib den Namen der Krankenkasse ein.",
+          next: "p1_insuranceCardNumber"
+        },
+
+        p1_insuranceCardNumber: {
+          type: "question",
+          step: "info",
+          text: "Wie lautet deine Versichertenkartennummer?",
+          storeKey: "insuranceCardNumber",
+          freeText: true,
+          validate: (v) => v.trim().length >= 4 || "Bitte gib die Versichertenkartennummer ein.",
+          next: "p1_addressStreet"
+        },
+
+        p1_addressStreet: {
+          type: "question",
+          step: "info",
+          text: "Adresse (Strasse und Hausnummer)",
+          storeKey: "addressStreetHouseNo",
+          freeText: true,
+          validate: (v) => v.trim().length >= 5 || "Bitte gib Strasse und Hausnummer ein.",
+          next: "p1_postcode"
+        },
+
+        p1_postcode: {
+          type: "question",
+          step: "info",
+          text: "Postleitzahl (PLZ)",
+          storeKey: "postcode",
+          freeText: true,
+          validate: (v) => (/^\d{4,5}$/).test(v.trim()) || "Bitte gib eine gültige PLZ ein (4–5 Ziffern).",
+          next: "p1_city"
+        },
+
+        p1_city: {
+          type: "question",
+          step: "info",
+          text: "Ort",
+          storeKey: "city",
+          freeText: true,
+          validate: (v) => v.trim().length >= 2 || "Bitte gib deinen Ort ein.",
+          next: "p1_country"
+        },
+
+        p1_country: {
+          type: "question",
+          step: "info",
+          text: "Land",
+          storeKey: "country",
+          options: [
+            { label: "Schweiz", value: "CH", next: "p1_language" },
+            { label: "Deutschland", value: "DE", next: "p1_language" },
+            { label: "Frankreich", value: "FR", next: "p1_language" },
+            { label: "Italien", value: "IT", next: "p1_language" },
+            { label: "Anderes", value: "OTHER", next: "p1_country_other" }
+          ]
+        },
+
+        p1_country_other: {
+          type: "question",
+          step: "info",
+          text: "Bitte gib dein Land ein.",
+          storeKey: "countryOther",
+          freeText: true,
+          validate: (v) => v.trim().length >= 2 || "Bitte gib dein Land ein.",
+          next: "p1_language"
+        },
+
+        p1_language: {
+          type: "question",
+          step: "info",
+          text: "Sprache",
+          storeKey: "language",
+          options: [
+            { label: "Deutsch", value: "de", next: "p1_mobile" },
+            { label: "Français", value: "fr", next: "p1_mobile" },
+            { label: "Italiano", value: "it", next: "p1_mobile" },
+            { label: "English", value: "en", next: "p1_mobile" }
+          ]
+        },
+
+        p1_mobile: {
+          type: "question",
+          step: "info",
+          text: "Mobilnummer (Telefonnummer mobil)\nBeispiel: +41 79 123 45 67",
+          storeKey: "mobileNumber",
+          freeText: true,
+          validate: (v) => v.replace(/\D/g, "").length >= 8 || "Bitte gib eine gültige Telefonnummer ein.",
+          next: "p1_email"
+        },
+
+        p1_email: {
+          type: "question",
+          step: "info",
+          text: "E-Mail-Adresse",
+          storeKey: "email",
+          freeText: true,
+          validate: (v) => /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(v.trim()) || "Bitte gib eine gültige E-Mail-Adresse ein.",
+          next: "p1_done"
+        },
+
+        p1_done: {
+          type: "message",
+          step: "info",
+          text: "Super — die Patienteninfo ist abgeschlossen.",
+          next: "fd_available"
+        },
+
+        // =========================
+        // SCHRITT 2 — HAUSARZT
+        // =========================
+        fd_available: {
+          type: "question",
+          step: "doctor",
+          text: "Ist ein Hausarzt vorhanden? (Hausarzt vorhanden)",
+          storeKey: "familyDoctorAvailable",
+          options: [
+            { label: "Ja", value: true, next: "fd_salutation" },
+            { label: "Nein", value: false, next: "fd_skip" }
+          ]
+        },
+
+        fd_skip: {
+          type: "message",
+          step: "doctor",
+          text: "Okay — wir überspringen die Hausarztdaten vorerst.",
+          next: "health_intro"
+        },
+
+        fd_salutation: {
+          type: "question",
+          step: "doctor",
+          text: "Anrede (Hausarzt)",
+          storeKey: "familyDoctorSalutation",
+          options: [
+            { label: "Herr", value: "Herr", next: "fd_lastName" },
+            { label: "Frau", value: "Frau", next: "fd_lastName" },
+            { label: "Divers", value: "Divers", next: "fd_lastName" },
+            { label: "Keine Angabe", value: "Keine Angabe", next: "fd_lastName" }
+          ]
+        },
+
+        fd_lastName: {
+          type: "question",
+          step: "doctor",
+          text: "Name (Hausarzt) – Nachname",
+          storeKey: "familyDoctorLastName",
+          freeText: true,
+          validate: (v) => v.trim().length >= 2 || "Bitte gib den Nachnamen ein.",
+          next: "fd_firstName"
+        },
+
+        fd_firstName: {
+          type: "question",
+          step: "doctor",
+          text: "Vorname (Hausarzt)",
+          storeKey: "familyDoctorFirstName",
+          freeText: true,
+          validate: (v) => v.trim().length >= 2 || "Bitte gib den Vornamen ein.",
+          next: "fd_practiceName"
+        },
+
+        fd_practiceName: {
+          type: "question",
+          step: "doctor",
+          text: "Name der Hausarztpraxis",
+          storeKey: "familyDoctorPracticeName",
+          freeText: true,
+          validate: (v) => v.trim().length >= 2 || "Bitte gib den Praxisnamen ein.",
+          next: "fd_address"
+        },
+
+        fd_address: {
+          type: "question",
+          step: "doctor",
+          text: "Adresse (Strasse und Hausnummer)",
+          storeKey: "familyDoctorAddressStreetHouseNo",
+          freeText: true,
+          validate: (v) => v.trim().length >= 5 || "Bitte gib Strasse und Hausnummer ein.",
+          next: "fd_postcode"
+        },
+
+        fd_postcode: {
+          type: "question",
+          step: "doctor",
+          text: "Postleitzahl (PLZ)",
+          storeKey: "familyDoctorPostcode",
+          freeText: true,
+          validate: (v) => (/^\d{4,5}$/).test(v.trim()) || "Bitte gib eine gültige PLZ ein (4–5 Ziffern).",
+          next: "fd_city"
+        },
+
+        fd_city: {
+          type: "question",
+          step: "doctor",
+          text: "Ort",
+          storeKey: "familyDoctorCity",
+          freeText: true,
+          validate: (v) => v.trim().length >= 2 || "Bitte gib den Ort ein.",
+          next: "fd_country"
+        },
+
+        fd_country: {
+          type: "question",
+          step: "doctor",
+          text: "Land",
+          storeKey: "familyDoctorCountry",
+          options: [
+            { label: "Schweiz", value: "CH", next: "fd_phone" },
+            { label: "Deutschland", value: "DE", next: "fd_phone" },
+            { label: "Frankreich", value: "FR", next: "fd_phone" },
+            { label: "Italien", value: "IT", next: "fd_phone" },
+            { label: "Anderes", value: "OTHER", next: "fd_country_other" }
+          ]
+        },
+
+        fd_country_other: {
+          type: "question",
+          step: "doctor",
+          text: "Bitte gib das Land ein.",
+          storeKey: "familyDoctorCountryOther",
+          freeText: true,
+          validate: (v) => v.trim().length >= 2 || "Bitte gib das Land ein.",
+          next: "fd_phone"
+        },
+
+        fd_phone: {
+          type: "question",
+          step: "doctor",
+          text: "Telefonnummer (mobil)",
+          storeKey: "familyDoctorPhoneMobile",
+          freeText: true,
+          validate: (v) => v.replace(/\D/g, "").length >= 8 || "Bitte gib eine gültige Telefonnummer ein.",
+          next: "fd_email"
+        },
+
+        fd_email: {
+          type: "question",
+          step: "doctor",
+          text: "E-Mail-Adresse",
+          storeKey: "familyDoctorEmail",
+          freeText: true,
+          validate: (v) => /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(v.trim()) || "Bitte gib eine gültige E-Mail-Adresse ein.",
+          next: "fd_done"
+        },
+
+        fd_done: {
+          type: "message",
+          step: "doctor",
+          text: "Danke — die Hausarztdaten wurden gespeichert.",
+          next: "health_intro"
+        },
+
+        // =========================
+        // SCHRITT 3 — GESUNDHEIT (Unbekannt Chips)
+        // =========================
+        health_intro: {
+          type: "message",
+          step: "health",
+          text:
+            "Gewisse Infektionen geben eine Immunität, welche während des ganzen Lebens schützt.\n\n" +
+            "Gebe hier an, welche dieser Infektionskrankheiten du durchgemacht hast, oder wenn du weisst, dass deine Antikörper positiv sind.\n\n" +
+            "Falls du unsicher bist, musst du nichts ausfüllen.",
+          next: "health_chickenpox"
+        },
+
+        health_chickenpox: {
+          type: "question",
+          step: "health",
+          text: "Windpocken",
+          storeKey: "disease_chickenpox",
+          options: [
+            { label: "Ja", value: "ja", next: "health_measles" },
+            { label: "Nein", value: "nein", next: "health_measles" },
+            { label: "Unbekannt", value: "unbekannt", next: "health_measles" }
+          ]
+        },
+
+        health_measles: {
+          type: "question",
+          step: "health",
+          text: "Masern",
+          storeKey: "disease_measles",
+          options: [
+            { label: "Ja", value: "ja", next: "health_serology_known" },
+            { label: "Nein", value: "nein", next: "health_serology_known" },
+            { label: "Unbekannt", value: "unbekannt", next: "health_serology_known" }
+          ]
+        },
+
+        health_serology_known: {
+          type: "question",
+          step: "health",
+          text: "Positive Serologie – weisst du, ob Antikörper positiv sind?",
+          storeKey: "positive_serology_known",
+          options: [
+            { label: "Ja", value: "ja", next: "health_serology_details" },
+            { label: "Nein", value: "nein", next: "health_done" },
+            { label: "Unbekannt", value: "unbekannt", next: "health_done" }
+          ]
+        },
+
+        health_serology_details: {
+          type: "question",
+          step: "health",
+          text: "Bitte gib an, für welche Infektion(en). (Optional)",
+          storeKey: "positive_serology_details",
+          freeText: true,
+          validate: (v) => v.trim().length >= 2 || "Bitte gib mindestens 2 Zeichen ein (oder „Unbekannt“).",
+          next: "health_done"
+        },
+
+        health_done: {
+          type: "message",
+          step: "health",
+          text: "Danke — die Gesundheitsangaben wurden gespeichert.",
+          next: "lg_intro"
+        },
+
+        // =========================
+        // SCHRITT 4 — GESETZLICHE VERTRETUNG (Skip)
+        // =========================
+        lg_intro: {
+          type: "question",
+          step: "legal",
+          text: "Gesetzliche Vertretung (optional): Gibt es eine gesetzliche Vertretung?",
+          storeKey: "hasGuardian",
+          options: [
+            { label: "Nein", value: "nein", next: "upload_intro" },
+            { label: "Ja", value: "ja", next: "lg_name" },
+            { label: "Unbekannt", value: "unbekannt", next: "upload_intro" }
+          ],
+          allowSkip: true,
+          skipNext: "upload_intro"
+        },
+
+        lg_name: {
+          type: "question",
+          step: "legal",
+          text: "Wie lautet der vollständige Name der gesetzlichen Vertretung?",
+          storeKey: "guardianName",
+          freeText: true,
+          validate: (v) => v.trim().length >= 3 || "Bitte gib einen vollständigen Namen ein.",
+          next: "lg_done",
+          allowSkip: true,
+          skipNext: "upload_intro"
+        },
+
+        lg_done: {
+          type: "message",
+          step: "legal",
+          text: "Danke — die Angaben zur gesetzlichen Vertretung wurden gespeichert.",
+          next: "upload_intro"
+        },
+
+        // =========================
+        // SCHRITT 5 — IMPFBÜCHLEIN (Beispieldaten)
+        // =========================
+        upload_intro: {
+          type: "question",
+          step: "upload",
+          text: "Impfbüchlein hochladen\nDu kannst jetzt hochladen oder mit Beispieldaten fortfahren.",
+          storeKey: "vaccinationBookletSource",
+          options: [
+            { label: "Impfbüchlein hochladen", value: "upload", next: "upload_mock" },
+            { label: "Beispieldaten verwenden", value: "sample", next: "upload_sample_apply" }
+          ],
+          allowSkip: true,
+          skipNext: "review_intro"
+        },
+
+        upload_mock: {
+          type: "message",
+          step: "upload",
+          text: "Upload ist in diesem Prototyp simuliert. Wir fahren fort, als ob das Impfbüchlein erfolgreich hochgeladen wurde.",
+          next: "review_intro",
+          onEnter: (state) => { state.data.vaccinationBookletUploaded = true; }
+        },
+
+        upload_sample_apply: {
+          type: "message",
+          step: "upload",
+          text: "Beispieldaten wurden übernommen. Du kannst jetzt zur Übersicht wechseln.",
+          next: "review_intro",
+          onEnter: (state) => {
+            state.data.vaccinationBookletUploaded = true;
+            state.data.sampleUsed = true;
+            if (!state.data.positive_serology_known) state.data.positive_serology_known = "unbekannt";
+          }
+        },
+
+        // =========================
+        // ÜBERSICHT + ZAHLUNG + BESTÄTIGUNG
+        // =========================
+        review_intro: {
+          type: "message",
+          step: "review",
+          text: "Wir haben deine Angaben übernommen. Bitte prüfe alles und wähle danach eine Zahlungsmethode.",
+          next: "review_card"
+        },
+
+        review_card: {
+          type: "review",
+          step: "review",
+          text: "Übersicht",
+          next: "payment_method"
+        },
+
+        payment_method: {
+          type: "question",
+          step: "review",
+          text: "Bitte wähle eine Zahlungsmethode:",
+          storeKey: "paymentMethod",
+          options: [
+            { label: "PostFinance", value: "PostFinance", next: "final_confirmation" },
+            { label: "TWINT", value: "TWINT", next: "final_confirmation" },
+            { label: "Kreditkarte", value: "Kreditkarte", next: "final_confirmation" }
+          ]
+        },
+
+        final_confirmation: {
+          type: "message",
+          step: "review",
+          text:
+            "Die Dokumente wurden erfolgreich in das EPD hochgeladen. Eine medizinische Fachperson wird die Informationen nun bearbeiten.\n\n" +
+            "Du findest die Impfdaten und die Impfempfehlung spätestens innerhalb von zwei Wochen im EPD. Falls die Informationen nach zwei Wochen noch nicht verfügbar sind, kontaktiere bitte support.sanela@post.ch.",
+          next: null,
+          onEnter: (state) => { state.data.uploadToEPDStatus = "success"; }
+        }
+      }
+    };
+
+    /***********************
+     * RUNTIME STATE
+     ***********************/
+    const state = {
+      currentNodeId: FLOW.start,
+      data: {},
+      completedSteps: new Set(),
+      history: []
+    };
+
+    /***********************
+     * UI HOOKS
+     ***********************/
+    const chatEl = document.getElementById("chat");
+    const chipsEl = document.getElementById("chips");
+    const inputEl = document.getElementById("freeText");
+    const sendBtn = document.getElementById("sendBtn");
+    const hintEl = document.getElementById("hint");
+    const stepperEl = document.getElementById("stepper");
+    const skipBtnEl = document.getElementById("skipBtn");
+
+    /***********************
+     * HELPERS
+     ***********************/
+    function scrollToBottom(){ chatEl.scrollTop = chatEl.scrollHeight; }
+
+    function addMessage(role, text, withEditIcon=false){
+      state.history.push({ role, text });
+
+      const row = document.createElement("div");
+      row.className = `bubbleRow ${role}`;
+
+      if (role === "user" && withEditIcon){
+        const editDot = document.createElement("div");
+        editDot.className = "editDot";
+        editDot.textContent = "✎";
+        row.appendChild(editDot);
+      }
+
+      const bubble = document.createElement("div");
+      bubble.className = "bubble";
+      bubble.textContent = text;
+
+      row.appendChild(bubble);
+      chatEl.appendChild(row);
+      scrollToBottom();
+    }
+
+    function renderStepper(activeStepId){
+      stepperEl.innerHTML = "";
+      FLOW.steps.forEach((s) => {
+        const el = document.createElement("div");
+        el.className = "step";
+        const dot = document.createElement("div");
+        dot.className = "dot";
+        const label = document.createElement("div");
+        label.textContent = s.label;
+        el.appendChild(dot);
+        el.appendChild(label);
+
+        if (s.id === activeStepId) el.classList.add("active");
+        if (state.completedSteps.has(s.id)) el.classList.add("done");
+
+        stepperEl.appendChild(el);
+      });
+    }
+
+    function clearOptions(){
+      chipsEl.innerHTML = "";
+      hintEl.textContent = "";
+      inputEl.value = "";
+      skipBtnEl.style.display = "none";
+      skipBtnEl.onclick = null;
+    }
+
+    function setHint(text){ hintEl.textContent = text || ""; }
+
+    function computeAgeUnderageFromDOB(iso){
+      const dob = new Date(iso + "T00:00:00");
+      const now = new Date();
+      let age = now.getFullYear() - dob.getFullYear();
+      const m = now.getMonth() - dob.getMonth();
+      if (m < 0 || (m === 0 && now.getDate() < dob.getDate())) age--;
+      return { age, underage: age < 18 };
+    }
+
+    function safeValue(v){
+      if (v === undefined || v === null || v === "") return "—";
+      if (v === true) return "Ja";
+      if (v === false) return "Nein";
+      return String(v);
+    }
+
+    function labelValue(label, value){
+      const row = document.createElement("div");
+      row.className = "reviewRow";
+
+      const left = document.createElement("div");
+      const l1 = document.createElement("div");
+      l1.className = "label";
+      l1.textContent = label;
+      const l2 = document.createElement("div");
+      l2.className = "value";
+      l2.textContent = safeValue(value);
+      left.appendChild(l1);
+      left.appendChild(l2);
+
+      row.appendChild(left);
+      return row;
+    }
+
+    function renderReviewCard(){
+      const card = document.createElement("div");
+      card.className = "reviewCard";
+
+      card.appendChild(labelValue("Anrede", state.data.salutation));
+      card.appendChild(labelValue("Name", state.data.lastName));
+      card.appendChild(labelValue("Vorname", state.data.firstName));
+      card.appendChild(labelValue("Geburtsdatum", state.data.dateOfBirth));
+      card.appendChild(labelValue("Alter", state.data.age));
+      card.appendChild(labelValue("Minderjährig", state.data.underage));
+      card.appendChild(labelValue("Geschlecht", state.data.gender));
+      card.appendChild(labelValue("AHV Nummer", state.data.ahvNumber));
+      card.appendChild(labelValue("Krankenkasse Grundversicherung", state.data.basicInsuranceProviderName));
+      card.appendChild(labelValue("Versichertenkartennummer", state.data.insuranceCardNumber));
+      card.appendChild(labelValue("Adresse (Strasse & Hausnummer)", state.data.addressStreetHouseNo));
+      card.appendChild(labelValue("Postleitzahl", state.data.postcode));
+      card.appendChild(labelValue("Ort", state.data.city));
+      card.appendChild(labelValue("Land", state.data.country === "OTHER" ? state.data.countryOther : state.data.country));
+      card.appendChild(labelValue("Sprache", state.data.language));
+      card.appendChild(labelValue("Telefonnummer mobil", state.data.mobileNumber));
+      card.appendChild(labelValue("E-Mail-Adresse", state.data.email));
+
+      card.appendChild(labelValue("Hausarzt vorhanden", state.data.familyDoctorAvailable));
+      card.appendChild(labelValue("Anrede (Hausarzt)", state.data.familyDoctorSalutation));
+      card.appendChild(labelValue("Name (Hausarzt)", state.data.familyDoctorLastName));
+      card.appendChild(labelValue("Vorname (Hausarzt)", state.data.familyDoctorFirstName));
+      card.appendChild(labelValue("Name der Hausarztpraxis", state.data.familyDoctorPracticeName));
+      card.appendChild(labelValue("Adresse (Hausarztpraxis)", state.data.familyDoctorAddressStreetHouseNo));
+      card.appendChild(labelValue("Postleitzahl (Hausarztpraxis)", state.data.familyDoctorPostcode));
+      card.appendChild(labelValue("Ort (Hausarztpraxis)", state.data.familyDoctorCity));
+      card.appendChild(labelValue("Land (Hausarztpraxis)", state.data.familyDoctorCountry === "OTHER" ? state.data.familyDoctorCountryOther : state.data.familyDoctorCountry));
+      card.appendChild(labelValue("Telefon (Hausarztpraxis)", state.data.familyDoctorPhoneMobile));
+      card.appendChild(labelValue("E-Mail (Hausarztpraxis)", state.data.familyDoctorEmail));
+
+      card.appendChild(labelValue("Windpocken", state.data.disease_chickenpox));
+      card.appendChild(labelValue("Masern", state.data.disease_measles));
+      card.appendChild(labelValue("Positive Serologie", state.data.positive_serology_known));
+      card.appendChild(labelValue("Serologie Details", state.data.positive_serology_details));
+
+      card.appendChild(labelValue("Gesetzliche Vertretung", state.data.hasGuardian));
+      card.appendChild(labelValue("Name der Vertretung", state.data.guardianName));
+
+      card.appendChild(labelValue("Quelle Impfbüchlein", state.data.vaccinationBookletSource));
+      card.appendChild(labelValue("Beispieldaten verwendet", state.data.sampleUsed));
+
+      chatEl.appendChild(card);
+      scrollToBottom();
+    }
+
+    function renderNode(nodeId){
+      const node = FLOW.nodes[nodeId];
+      if (!node) { addMessage("assistant", "Fehler im Ablauf: Schritt nicht gefunden."); return; }
+
+      if (typeof node.onEnter === "function") node.onEnter(state);
+
+      renderStepper(node.step || FLOW.steps[0].id);
+      clearOptions();
+
+      // mark earlier steps done when entering later steps
+      const currentStepIndex = FLOW.steps.findIndex(s => s.id === node.step);
+      for (let i = 0; i < Math.max(0, currentStepIndex); i++) state.completedSteps.add(FLOW.steps[i].id);
+
+      if (node.type === "message") {
+        addMessage("assistant", node.text);
+        if (node.next) {
+          state.currentNodeId = node.next;
+          setTimeout(() => renderNode(state.currentNodeId), 220);
+        } else {
+          setHint("Fertig ✅");
+        }
+        return;
+      }
+
+      if (node.type === "review") {
+        addMessage("assistant", "Hier ist eine Übersicht deiner Angaben:");
+        renderReviewCard();
+        state.currentNodeId = node.next;
+        setTimeout(() => renderNode(state.currentNodeId), 240);
+        return;
+      }
+
+      // question
+      addMessage("assistant", node.text);
+
+      // Skip button
+      if (node.allowSkip && node.skipNext) {
+        skipBtnEl.style.display = "inline-flex";
+        skipBtnEl.textContent = "Vorerst überspringen";
+        skipBtnEl.onclick = () => {
+          addMessage("user", "Vorerst überspringen", true);
+          state.currentNodeId = node.skipNext;
+          renderNode(state.currentNodeId);
+        };
+      }
+
+      if (node.options?.length) {
+        node.options.forEach((opt, idx) => {
+          const chip = document.createElement("div");
+          chip.className = "chip" + (idx === 0 ? " primary" : "");
+          chip.textContent = opt.label;
+          chip.addEventListener("click", () => handleAnswer(opt.value, opt.next, opt.label));
+          chipsEl.appendChild(chip);
+        });
+        setHint(node.freeText ? "Du kannst auch unten tippen." : "");
+      } else if (node.freeText) {
+        setHint("Antwort tippen und senden.");
+      }
+    }
+
+    function handleAnswer(value, nextNodeId, displayLabel){
+      const node = FLOW.nodes[state.currentNodeId];
+      if (node.storeKey) state.data[node.storeKey] = value;
+
+      addMessage("user", displayLabel ?? String(value), true);
+
+      if (nextNodeId) {
+        state.currentNodeId = nextNodeId;
+        renderNode(state.currentNodeId);
+      } else if (node.next) {
+        state.currentNodeId = node.next;
+        renderNode(state.currentNodeId);
+      } else {
+        setHint("Kein nächster Schritt definiert.");
+      }
+    }
+
+    function submitFreeText(){
+      const node = FLOW.nodes[state.currentNodeId];
+      const text = (inputEl.value || "").trim();
+      if (!text) return;
+
+      if (!node.freeText) {
+        addMessage("assistant", "Bitte wähle eine Option oben.");
+        inputEl.value = "";
+        return;
+      }
+
+      if (typeof node.validate === "function") {
+        const res = node.validate(text);
+        if (res !== true) {
+          addMessage("assistant", typeof res === "string" ? res : "Das sieht nicht richtig aus. Bitte erneut versuchen.");
+          return;
+        }
+      }
+
+      if (node.storeKey) state.data[node.storeKey] = text;
+
+      // auto-calc age + underage
+      if (node.storeKey === "dateOfBirth") {
+        const { age, underage } = computeAgeUnderageFromDOB(text);
+        state.data.age = age;
+        state.data.underage = underage;
+      }
+
+      addMessage("user", text, true);
+      inputEl.value = "";
+
+      if (node.next) {
+        state.currentNodeId = node.next;
+        renderNode(state.currentNodeId);
+      } else {
+        setHint("Kein nächster Schritt definiert.");
+      }
+    }
+
+    sendBtn.addEventListener("click", submitFreeText);
+    inputEl.addEventListener("keydown", (e) => { if (e.key === "Enter") submitFreeText(); });
+
+    // boot
+    renderNode(state.currentNodeId);
+  </script>
+</body>
+</html>
